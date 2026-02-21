@@ -58,12 +58,23 @@ fn run_game_loop(
     terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
     app: &mut App,
 ) -> Result<()> {
+    let tick_rate = std::time::Duration::from_millis(32); // ~30 FPS
+
     while app.is_running {
+        // Update terminal dimensions in app state
+        let size = terminal.size()?;
+        app.update_dimensions(size.width, size.height);
+
         // Draw the UI
         terminal.draw(|frame| ui::render(frame, app))?;
 
-        // Handle input events
-        app.handle_events()?;
+        // Handle input events with a timeout
+        let event_handled = app.handle_events(tick_rate)?;
+        
+        // If no event was handled (timeout occurred), tick the game state
+        if !event_handled {
+            app.tick();
+        }
     }
     Ok(())
 }
